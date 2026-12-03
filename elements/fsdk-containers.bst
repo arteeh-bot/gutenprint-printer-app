@@ -10,9 +10,10 @@ sources:
   track: main
   ref: 69324318013f2918bdbf2d014e33871ac30bb1e9
 
-# The producer generates this gitignored include from its FSDK junction
-# before invoking bst; junction consumers must stage the same value so the
-# shared runtime layer's key (oci/printing-runtime-layer.bst) resolves here.
+# The producer generates this gitignored include before invoking bst, and
+# oci/printing-runtime-layer.bst lists it in variables: without expanding
+# %{fsdk-version}. Stage a placeholder so BuildStream can load that element
+# across the junction; the value is not part of the runtime layer's cache key.
 - kind: local
   path: junction-files/fsdk-containers/include
   directory: include
