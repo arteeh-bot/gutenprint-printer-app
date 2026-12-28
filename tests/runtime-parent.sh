@@ -56,7 +56,11 @@ EOF
 cat > "$tmp/bin/cosign" <<'EOF'
 #!/bin/sh
 printf 'cosign %s\n' "$*" >> "$LOG"
-[ "${FAIL_VERIFY:-0}" = 0 ]
+fail_verify="$(cat "$FAIL_VERIFY")"
+if [ "$fail_verify" -gt 0 ]; then
+  echo "$((fail_verify - 1))" > "$FAIL_VERIFY"
+  exit 1
+fi
 EOF
 chmod +x "$tmp/bin/"*
 repo=ghcr.io/projectbluefin/printing-runtime-layer
@@ -66,11 +70,14 @@ export FAIL_COPY="$tmp/fail_copy"
 echo 0 > "$MISSING"
 echo 0 > "$FAIL_COPY"
 : > "$SLEEPS"
-export FAIL_VERIFY=1
+export FAIL_VERIFY="$tmp/fail_verify"
+echo 99 > "$FAIL_VERIFY"
 if bash "$tmp/project/scripts/fetch-runtime-parent.sh"; then
   echo 'unverified parent accepted' >&2; exit 1
 fi
 [[ -f "$tmp/project/runtime-parent/old" ]]
+[[ "$(grep -c '^cosign ' "$LOG")" == 3 ]]
+[[ "$(paste -sd' ' "$SLEEPS")" == "5 5" ]]
 if grep -q '^skopeo copy ' "$LOG"; then
   echo 'unverified parent was downloaded' >&2; exit 1
 fi
@@ -90,12 +97,26 @@ fi
 echo 2 > "$MISSING"
 : > "$LOG"
 : > "$SLEEPS"
-export FAIL_VERIFY=0
+echo 0 > "$FAIL_VERIFY"
 RUNTIME_PARENT_WAIT=60 RUNTIME_PARENT_POLL=0 bash "$tmp/project/scripts/fetch-runtime-parent.sh"
 [[ "$(grep -c '^skopeo inspect ' "$LOG")" == 3 ]]
 [[ ! -e "$tmp/project/runtime-parent/old" ]]
 grep -F -- "--certificate-identity https://github.com/projectbluefin/fsdk-containers/.github/workflows/printing-runtime-layer.yml@refs/heads/main" "$LOG" >/dev/null
 grep -F -- "skopeo copy --preserve-digests docker://${repo}@${digest} " "$LOG" >/dev/null
+
+# A transient signature read failure retries the same verification before copying.
+echo 1 > "$FAIL_VERIFY"
+: > "$LOG"
+: > "$SLEEPS"
+(cd "$tmp/project" && just prepare-parent)
+[[ "$(grep -c '^skopeo inspect ' "$LOG")" == 1 ]]
+[[ "$(grep -c '^cosign ' "$LOG")" == 2 ]]
+[[ "$(grep -c '^skopeo copy ' "$LOG")" == 1 ]]
+[[ "$(paste -sd' ' "$SLEEPS")" == "5" ]]
+verify="cosign verify --certificate-identity https://github.com/projectbluefin/fsdk-containers/.github/workflows/printing-runtime-layer.yml@refs/heads/main --certificate-oidc-issuer https://token.actions.githubusercontent.com ${repo}@${digest}"
+[[ "$(sed -n '2p' "$LOG")" == "$verify" ]]
+[[ "$(sed -n '3p' "$LOG")" == "$verify" ]]
+[[ "$(sed -n '4p' "$LOG")" == 'skopeo copy '* ]]
 
 # Transient copy failure (once, then twice): `just prepare-parent` retries
 # only `skopeo copy` without repeating inspect or cosign, cleans partial files
