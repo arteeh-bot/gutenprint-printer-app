@@ -23,13 +23,20 @@ until digest="$(skopeo inspect --format '{{.Digest}}' "docker://${repo}:${arch}-
 done
 [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "Invalid runtime layer digest: $digest" >&2; exit 1; }
 ref="${repo}@${digest}"
-cosign verify \
-  --certificate-identity https://github.com/projectbluefin/fsdk-containers/.github/workflows/printing-runtime-layer.yml@refs/heads/main \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com "$ref" >/dev/null
+# Retry signature reads against the same digest before downloading any data.
+for attempt in 1 2 3; do
+  if cosign verify \
+    --certificate-identity https://github.com/projectbluefin/fsdk-containers/.github/workflows/printing-runtime-layer.yml@refs/heads/main \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com "$ref" >/dev/null; then
+    break
+  fi
+  echo "Runtime layer verification failed (attempt ${attempt}/3)" >&2
+  if [[ "$attempt" == 3 ]]; then exit 1; fi
+  sleep 5
+done
 tmp="$(mktemp -d "${PWD}/.runtime-parent.XXXXXX")"
 trap 'chmod -R u+rwX "$tmp" 2>/dev/null || true; rm -rf "$tmp"' EXIT
-# Retry only the download copy so a transient registry blip does not repeat
-# the bounded wait above for an unpublished tag.
+# Retry the download without repeating tag polling or verification.
 copy_delay="${RUNTIME_PARENT_COPY_DELAY:-5}"
 copied=0
 for attempt in 1 2 3; do
