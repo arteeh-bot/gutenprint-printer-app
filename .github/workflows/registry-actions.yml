@@ -83,6 +83,9 @@ jobs:
           tool: just
       - name: Install host dependencies
         run: sudo apt-get update && sudo apt-get install --yes fuse3 jq podman skopeo umoci
+      # Before the long image build, so a failing check is reported in minutes.
+      - name: Run quick checks
+        run: just validate
       # Restore only: bst-cache.yml on main is the only writer.
       - name: Compute BuildStream cache key
         id: bst-key
