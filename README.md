@@ -365,8 +365,8 @@ for main only. CI on pull requests runs `just validate`: the unit tests,
 the source-pin agreement check, the host-only entrypoint rejections
 (`tests/entrypoint-validation.sh`), the host-only entrypoint launch and
 supervision checks (`tests/entrypoint-supervisor.sh`) and the BuildStream graph. The merge
-queue and manual `workflow_dispatch` runs build the image and run
-`just verify` on native x86_64 and aarch64 without registry write credentials.
+queue and manual `workflow_dispatch` runs also run `just validate` first, then
+build the image and run `just verify` on native x86_64 and aarch64 without registry write credentials.
 
 Full builds restore BuildStream's local cache (`~/.cache/buildstream/{cas,artifacts,source_protos}`)
 from the Actions cache, one entry per arch. Only `.github/workflows/bst-cache.yml` saves it: on
@@ -396,7 +396,8 @@ FSDK release. `tests/image-metadata.sh`, run by `just verify`, then checks that
 the built image's labels carry those same values.
 
 Every push to `main` publishes: `.github/workflows/registry-actions.yml`
-builds and runs `just verify` on native x86_64 and aarch64, then pushes a
+runs `just validate`, then builds and runs `just verify` on native x86_64 and
+aarch64, then pushes a
 multiarchitecture index with a signed image, signed SPDX SBOM, and GitHub
 provenance attestation. It pushes, signs (index and both architecture
 manifests), attests and verifies everything by digest, and creates tags only

@@ -12,7 +12,7 @@ only the OCI appliance is maintained here. See `README.md` and `tests/README.md`
   (`.pre-commit-config.yaml`) on `pull_request` and `merge_group`: YAML/JSON/TOML
   hygiene, `actionlint`, and `no-floating-action-tags` (third-party actions must
   be pinned to a full SHA). Required in the `main` ruleset. Run it before every commit.
-- **`fsdk-ci.yml`**: pull requests run `just validate` (host unit tests,
+- **`fsdk-ci.yml`**: every run starts with `just validate` (host unit tests,
   `tests/source-pins.sh`, `tests/entrypoint-validation.sh`,
   `tests/entrypoint-supervisor.sh`, `tests/workflow-signing-identity.sh`,
   `tests/runtime-parent.sh`, BuildStream graph); the merge queue builds the
