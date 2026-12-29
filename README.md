@@ -628,8 +628,9 @@ In the directory with gutenprint-printer-app.c run the command line
 gcc -o gutenprint-printer-app gutenprint-printer-app.c $PAPPL_SRC/pappl/libpappl.a $CUPS_FILTERS_SRC/.libs/libppd.a $CUPS_FILTERS_SRC/.libs/libcupsfilters.a $PAPPL_RETROFIT_SRC/.libs/libpappl-retrofit.a -ldl -lpthread  -lppd -lcups -lavahi-common -lavahi-client -lgnutls -ljpeg -lpng16 -ltiff -lz -lm -lusb-1.0 -lpam -lqpdf -lstdc++ -I. -I$PAPPL_SRC/pappl -I$CUPS_FILTERS_SRC/ppd -I$CUPS_FILTERS_SRC/cupsfilters -I$PAPPL_RETROFIT_SRC/pappl/retrofit -L$CUPS_FILTERS_SRC/.libs/ -L$PAPPL_RETROFIT_SRC/.libs/
 ```
 
-There is also a Makefile, but this needs PAPPL, cups-filters 2.x, and
-pappl-retrofit to be installed into your system.
+There is also a Makefile, but this needs PAPPL, cups-filters 2.x,
+pappl-retrofit, and Ghostscript (`gs`, used to generate the test page) to
+be installed into your system.
 
 Run
 
@@ -676,9 +677,10 @@ installed.
 
 You also need Ghostscript to print PDF or PostScript jobs.
 
-The test page is a file named `testpage.pdf`. Generate it from this
-project's `testpage.ps` with Ghostscript, then set the TESTPAGE_DIR
-environment variable to the directory that holds it:
+The test page is a file named `testpage.pdf`. `make install` generates it
+from this project's `testpage.ps` and installs it where the application
+looks by default. To run without installing, generate it with Ghostscript
+and set the TESTPAGE_DIR environment variable to the directory that holds it:
 
 ```
 gs -q -dSAFER -dBATCH -dNOPAUSE -dFIXEDMEDIA -sPAPERSIZE=letter -sDEVICE=pdfwrite -sOutputFile=testpage.pdf testpage.ps
