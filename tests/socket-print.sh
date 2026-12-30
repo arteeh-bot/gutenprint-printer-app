@@ -46,6 +46,9 @@ driver="$(python3 "$(dirname "${BASH_SOURCE[0]}")/expert-driver.py" "Epson Stylu
 add_page="$(curl --fail --silent --show-error --insecure --location \
   --cookie-jar "$cookie_file" "https://127.0.0.1:${port}/addprinter")"
 [[ "$add_page" == *'value="socket"'* && "$add_page" == *'name="hostname"'* ]]
+# The manual setup instructions must be visible on the form itself.
+[[ "$add_page" == *'choose Network Printer under Device'* &&
+   "$add_page" == *'Enter its IP address or hostname in Hostname/IP Address'* ]]
 session="${add_page#*name=\"session\" value=\"}"
 session="${session%%\"*}"
 [[ -n "$session" && "$session" != "$add_page" ]]

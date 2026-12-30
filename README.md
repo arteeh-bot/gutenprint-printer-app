@@ -438,6 +438,14 @@ instances, and each queue's DNS-SD name must be unique on the LAN. Each
 instance runs its own D-Bus and Avahi inside the container; do not mount the
 host D-Bus socket or share Avahi runtime directories between instances.
 
+If your printer is missing from **Add Printer**, check whether it supports
+raw TCP printing (also called AppSocket or JetDirect, usually on port 9100).
+For a printer that supports it, enter a name, choose **Network Printer** under
+**Device**, and enter the printer's IP address or hostname in **Hostname/IP
+Address**. For a different raw printing port, append it to the address, for
+example `192.168.1.25:9101`. Select the model under **Driver Name** and add
+the printer. This manual option requires raw TCP printing.
+
 The shared, noncritical countme reporter sends an anonymous HTTPS `PUT` to
 `https://countme.projectbluefin.io/v1/ping` with only
 `{"image":"gutenprint-printer-app/main:unknown"}`. This measures an active

@@ -27,6 +27,10 @@ environment-nocache:
 
 config:
   build-commands:
+    # PAPPL renders the application's footer on Add Printer. Keep the
+    # manual setup hint local to this image and preserve the license text.
+    - |
+      sed -i '/^#define SYSTEM_WEB_IF_FOOTER "/s|"$|<br>Missing a network printer? If it supports raw TCP printing (usually port 9100), choose Network Printer under Device. Enter its IP address or hostname in Hostname/IP Address and select its driver."|' gutenprint-printer-app.c
     - make clean
     - make -j"${MAXJOBS}" VERSION="%{gutenprint-version}" LDFLAGS="$LDFLAGS -ljpeg"
   install-commands:
